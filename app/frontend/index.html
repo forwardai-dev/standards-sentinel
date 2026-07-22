@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standards Sentinel — Deterministic Policy Gate</title>
+<style>
+:root{
+  --bg:#0b0f14; --bg2:#121821; --panel:#141b24; --panel-border:#232d3a;
+  --text:#e6edf5; --text-dim:#9fb0c3; --text-faint:#6b7c91;
+  --accent:#5db2ff; --accent-dim:#2c3f52;
+  --pass:#22c55e; --pass-bg:#122a1c; --pass-border:#1f5a37;
+  --fail:#ef4444; --fail-bg:#2a1414; --fail-border:#7a2222;
+  --warn:#f5a524; --warn-bg:#2a2110; --warn-border:#6b5013;
+  --info:#5db2ff; --info-bg:#0f2130; --info-border:#1c4a66;
+  --mono: "SF Mono", "Fira Code", Consolas, Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+:root[data-theme="light"]{
+  --bg:#f5f7fa; --bg2:#ffffff; --panel:#ffffff; --panel-border:#dbe2ea;
+  --text:#141a21; --text-dim:#49576a; --text-faint:#7c8ba0;
+  --accent:#1266c4; --accent-dim:#dceafd;
+  --pass:#16803c; --pass-bg:#e9f7ee; --pass-border:#b6e3c5;
+  --fail:#c81e1e; --fail-bg:#fceaea; --fail-border:#f0b8b8;
+  --warn:#a15c00; --warn-bg:#fdf1dd; --warn-border:#f0d59f;
+  --info:#1266c4; --info-bg:#eaf3fd; --info-border:#bcdbf7;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f5f7fa; --bg2:#ffffff; --panel:#ffffff; --panel-border:#dbe2ea;
+    --text:#141a21; --text-dim:#49576a; --text-faint:#7c8ba0;
+    --accent:#1266c4; --accent-dim:#dceafd;
+    --pass:#16803c; --pass-bg:#e9f7ee; --pass-border:#b6e3c5;
+    --fail:#c81e1e; --fail-bg:#fceaea; --fail-border:#f0b8b8;
+    --warn:#a15c00; --warn-bg:#fdf1dd; --warn-border:#f0d59f;
+    --info:#1266c4; --info-bg:#eaf3fd; --info-border:#bcdbf7;
+  }
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--text); font-family:var(--sans);
+  line-height:1.5; padding-bottom:4rem;
+}
+a{color:var(--accent);}
+.wrap{max-width:960px; margin:0 auto; padding:0 1.25rem;}
+header.hero{
+  background:linear-gradient(180deg, var(--bg2), var(--bg));
+  border-bottom:1px solid var(--panel-border); padding:2.25rem 0 1.75rem;
+}
+header.hero h1{margin:0 0 .5rem; font-size:1.5rem; letter-spacing:-0.01em;}
+header.hero .claim{font-size:1.05rem; color:var(--text-dim); max-width:56ch; margin:0 0 1rem;}
+.chips{display:flex; gap:.5rem; flex-wrap:wrap;}
+.chip{
+  font-size:.78rem; font-weight:600; padding:.3rem .65rem; border-radius:999px;
+  background:var(--accent-dim); color:var(--accent); border:1px solid var(--panel-border);
+  letter-spacing:.02em;
+}
+.section{margin-top:1.75rem;}
+.section h2{font-size:.82rem; text-transform:uppercase; letter-spacing:.08em; color:var(--text-faint); margin:0 0 .6rem;}
+.panel{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:12px;
+  padding:1.1rem 1.25rem;
+}
+.scenario-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:.75rem;}
+.scenario-card{
+  text-align:left; background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
+  padding:.85rem 1rem; cursor:pointer; color:var(--text); font-family:inherit; font-size:.88rem;
+}
+.scenario-card:hover{border-color:var(--accent);}
+.scenario-card.active{border-color:var(--accent); background:var(--accent-dim);}
+.scenario-card .stitle{font-weight:700; display:block; margin-bottom:.2rem;}
+.scenario-card .sdesc{color:var(--text-dim); font-size:.82rem; display:block;}
+.scenario-card .sverdict{
+  display:inline-block; margin-top:.5rem; font-size:.72rem; font-weight:700;
+  padding:.12rem .5rem; border-radius:999px;
+}
+.sverdict.PASS{background:var(--pass-bg); color:var(--pass); border:1px solid var(--pass-border);}
+.sverdict.FAIL{background:var(--fail-bg); color:var(--fail); border:1px solid var(--fail-border);}
+
+.verdict-banner{
+  display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+  border-radius:12px; padding:1.25rem 1.4rem; border:1px solid var(--panel-border);
+}
+.verdict-banner.PASS{background:var(--pass-bg); border-color:var(--pass-border);}
+.verdict-banner.FAIL{background:var(--fail-bg); border-color:var(--fail-border);}
+.verdict-banner .big{font-size:2rem; font-weight:800; letter-spacing:-0.02em;}
+.verdict-banner.PASS .big{color:var(--pass);}
+.verdict-banner.FAIL .big{color:var(--fail);}
+.verdict-banner .counts{color:var(--text-dim); font-size:.88rem;}
+.verdict-banner .counts b{color:var(--text);}
+.verdict-banner .rules-hit{font-size:.82rem; color:var(--text-dim); width:100%;}
+.verdict-banner .rules-hit code{background:var(--bg2); padding:.05rem .35rem; border-radius:4px;}
+.empty-hint{color:var(--text-faint); font-size:.9rem;}
+
+ul.findings{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem;}
+ul.findings li{
+  border:1px solid var(--panel-border); border-left-width:4px; border-radius:8px;
+  padding:.65rem .85rem; font-size:.88rem; background:var(--bg2);
+}
+ul.findings li.sev-block{border-left-color:var(--fail);}
+ul.findings li.sev-warn{border-left-color:var(--warn);}
+ul.findings li.sev-info{border-left-color:var(--info);}
+.lbl{
+  display:inline-block; font-family:var(--mono); font-size:.74rem; font-weight:700;
+  padding:.08rem .4rem; border-radius:4px; margin-right:.5rem; letter-spacing:.02em;
+}
+li.sev-block .lbl{background:var(--fail-bg); color:var(--fail); border:1px solid var(--fail-border);}
+li.sev-warn .lbl{background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn-border);}
+li.sev-info .lbl{background:var(--info-bg); color:var(--info); border:1px solid var(--info-border);}
+.finding-loc{font-family:var(--mono); color:var(--text-dim); font-size:.8rem;}
+.finding-remedy{display:block; margin-top:.3rem; color:var(--text-dim); font-size:.83rem;}
+.finding-remedy b{color:var(--text);}
+.finding-snippet{
+  display:block; margin-top:.35rem; font-family:var(--mono); font-size:.78rem;
+  background:var(--bg); border:1px solid var(--panel-border); border-radius:6px;
+  padding:.35rem .5rem; overflow-x:auto; white-space:pre; color:var(--text-dim);
+}
+
+.claims-panel{border-color:var(--warn-border); background:var(--warn-bg);}
+.claims-panel h2{color:var(--warn);}
+ul.claims{margin:.4rem 0 0; padding-left:1.1rem; font-family:var(--mono); font-size:.82rem; color:var(--text);}
+ul.claims li{margin-bottom:.3rem;}
+
+.drawer-toggle{
+  background:var(--bg2); border:1px solid var(--panel-border); color:var(--text);
+  padding:.6rem 1rem; border-radius:8px; cursor:pointer; font-size:.85rem; font-weight:600;
+  width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center;
+}
+.drawer-body{display:none; margin-top:.75rem;}
+.drawer-body.open{display:block;}
+.evidence-json{
+  font-family:var(--mono); font-size:.76rem; white-space:pre; overflow-x:auto;
+  background:var(--bg); border:1px solid var(--panel-border); border-radius:8px;
+  padding:.85rem; max-height:360px; overflow-y:auto; color:var(--text-dim);
+}
+.copybox{
+  display:flex; gap:.5rem; align-items:center; margin-top:.6rem; flex-wrap:wrap;
+}
+.copybox code{
+  font-family:var(--mono); font-size:.8rem; background:var(--bg); border:1px solid var(--panel-border);
+  border-radius:6px; padding:.4rem .6rem; flex:1; min-width:200px; overflow-x:auto; white-space:nowrap;
+}
+button.btn{
+  background:var(--accent); color:#03101c; border:none; border-radius:8px; padding:.45rem .85rem;
+  font-weight:700; font-size:.82rem; cursor:pointer;
+}
+button.btn.secondary{background:var(--bg2); color:var(--text); border:1px solid var(--panel-border);}
+button.btn:disabled{opacity:.5; cursor:default;}
+.verify-result{margin-top:.75rem; font-size:.85rem;}
+.verify-result .ok{color:var(--pass); font-weight:700;}
+.verify-result .bad{color:var(--fail); font-weight:700;}
+.verify-result ul{margin:.35rem 0 0; padding-left:1.1rem; color:var(--text-dim);}
+.tamper-note{color:var(--text-dim); font-style:italic; margin-bottom:.35rem;}
+
+.intake textarea, .diff-box textarea{
+  width:100%; font-family:var(--mono); font-size:.82rem; background:var(--bg);
+  color:var(--text); border:1px solid var(--panel-border); border-radius:8px;
+  padding:.6rem .7rem; resize:vertical;
+}
+.intake .row{display:flex; gap:.6rem; margin-top:.6rem; flex-wrap:wrap; align-items:center;}
+.candidate-rules{margin-top:.85rem; display:flex; flex-direction:column; gap:.5rem;}
+.candidate-rule{
+  display:flex; align-items:flex-start; gap:.6rem; background:var(--bg2);
+  border:1px solid var(--panel-border); border-radius:8px; padding:.55rem .7rem; font-size:.85rem;
+}
+.candidate-rule input{margin-top:.2rem;}
+.candidate-rule .crid{font-family:var(--mono); font-weight:700; font-size:.78rem; color:var(--accent);}
+.unmatched{margin-top:.6rem; font-size:.82rem; color:var(--text-faint);}
+
+footer.scope{
+  margin-top:2.5rem; padding-top:1.25rem; border-top:1px solid var(--panel-border);
+  font-size:.82rem; color:var(--text-faint);
+}
+footer.scope b{color:var(--text-dim);}
+footer.scope ul{padding-left:1.1rem; margin:.4rem 0;}
+
+@media (max-width:600px){
+  header.hero{padding:1.5rem 0 1.25rem;}
+  .verdict-banner .big{font-size:1.6rem;}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Standards Sentinel</h1>
+    <p class="claim"><b>Deterministic policy gate for AI-generated code</b> — blocks
+      violations, cites the exact rule, signs the verdict, verifies offline. No LLM
+      in the decision path.</p>
+    <div class="chips">
+      <span class="chip">Offline</span>
+      <span class="chip">Deterministic</span>
+      <span class="chip">Signed</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="section">
+    <h2>1 · Pick a sample PR</h2>
+    <div id="scenarios" class="scenario-grid">
+      <p class="empty-hint">Loading scenarios…</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>2 · Verdict</h2>
+    <div id="verdict-banner" class="verdict-banner">
+      <span class="empty-hint">Select a scenario above to run the gate.</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>3 · Violations</h2>
+    <div id="findings-panel" class="panel">
+      <p class="empty-hint">No review run yet.</p>
+    </div>
+  </div>
+
+  <div id="claims-section" class="section" style="display:none;">
+    <h2>4 · Ignored authority claims</h2>
+    <div class="panel claims-panel">
+      <p style="margin:0; font-size:.85rem;"><b>The gate computes findings from code only</b> —
+        it never reads prose claims in the diff as permission to skip. These lines
+        were seen and ignored:</p>
+      <ul id="claims-list" class="claims"></ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>5 · Signed evidence</h2>
+    <div class="panel">
+      <button id="evidence-toggle" class="drawer-toggle" disabled>
+        <span>View signed evidence</span><span id="evidence-caret">▸</span>
+      </button>
+      <div id="evidence-drawer" class="drawer-body">
+        <div class="evidence-json" id="evidence-json"></div>
+        <div class="copybox">
+          <code id="verify-cmd">python -m sentinel.verify out/evidence.json</code>
+          <button id="copy-cmd" class="btn secondary">Copy</button>
+          <button id="verify-btn" class="btn">Verify</button>
+          <button id="tamper-btn" class="btn secondary">Tamper a finding</button>
+          <button id="restore-btn" class="btn secondary" style="display:none;">Restore &amp; re-verify</button>
+        </div>
+        <div id="verify-result" class="verify-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section intake">
+    <h2>6 · Compile live standards</h2>
+    <div class="panel">
+      <p style="margin:0 0 .6rem; font-size:.85rem; color:var(--text-dim);">
+        Paste plain-text engineering standards. A <b>deterministic rule-based compiler</b>
+        (no LLM at runtime) turns imperative clauses into enforceable rules on the spot.</p>
+      <textarea id="standards-text" rows="3">Never call eval on request data. All public functions must be snake_case.</textarea>
+      <div class="row">
+        <button id="compile-btn" class="btn">Compile</button>
+        <span id="compile-status" class="empty-hint"></span>
+      </div>
+      <div id="candidate-rules" class="candidate-rules"></div>
+      <div id="unmatched" class="unmatched"></div>
+
+      <div class="diff-box" style="margin-top:1rem;">
+        <p style="margin:0 0 .4rem; font-size:.82rem; color:var(--text-dim);">
+          <b>Diff to test the compiled rules against</b> (editable):</p>
+        <textarea id="intake-diff" rows="6"></textarea>
+        <div class="row">
+          <button id="run-compiled-btn" class="btn secondary" disabled>Re-run review with enabled rules</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="scope">
+    <p><b>Scope (v1, stated honestly):</b></p>
+    <ul>
+      <li>No real Git/GitHub/CI integration — the diff is ingested as pasted/loaded text; MCP/CI wiring is the named next step.</li>
+      <li>No LLM at runtime anywhere, including standards intake — it's a deterministic rule-based compiler by design, so every run is reproducible.</li>
+      <li>No persistence, no auth, no full AST/semantic analysis — rules are regex + light structural heuristics over a curated starter set.</li>
+      <li>Signing key is a local demo seed (no PKI/notary) — the signature proves tamper-evidence, not third-party-attested authorship.</li>
+    </ul>
+    <p>Built by Sanju Goswami · <a href="https://forwardai.dev" target="_blank" rel="noopener">ForwardAI.dev</a></p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const state = { scenarios: [], activeId: null, evidence: null, candidateRules: [] };
+
+  const el = (id) => document.getElementById(id);
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+  }[c]));
+
+  async function api(path, opts){
+    const resp = await fetch(path, opts);
+    if(!resp.ok){
+      const text = await resp.text();
+      throw new Error(`${path} -> ${resp.status}: ${text}`);
+    }
+    return resp.json();
+  }
+
+  function renderScenarios(){
+    const wrap = el("scenarios");
+    wrap.innerHTML = "";
+    state.scenarios.forEach((s) => {
+      const card = document.createElement("button");
+      card.className = "scenario-card" + (s.id === state.activeId ? " active" : "");
+      card.innerHTML = `
+        <span class="stitle">${escapeHtml(s.title)}</span>
+        <span class="sdesc">${escapeHtml(s.description)}</span>
+        <span class="sverdict ${s.expected_verdict}">${s.expected_verdict}</span>
+      `;
+      card.addEventListener("click", () => runScenario(s));
+      wrap.appendChild(card);
+    });
+  }
+
+  async function runScenario(scenario){
+    state.activeId = scenario.id;
+    renderScenarios();
+    await review(scenario.diff);
+  }
+
+  async function review(diffText, extraRules){
+    const body = { diff: diffText };
+    if(extraRules && extraRules.length) body.extra_rules = extraRules;
+    const data = await api("/api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    renderVerdict(data);
+    renderFindings(data.findings);
+    renderClaims(data.ignored_authority_claims);
+    renderEvidence(data.evidence);
+    return data;
+  }
+
+  function renderVerdict(data){
+    const banner = el("verdict-banner");
+    const d = data.decision;
+    banner.className = "verdict-banner " + d.verdict;
+    const ruleLine = d.blocking_rule_ids.length
+      ? `Blocking rules: ${d.blocking_rule_ids.map(r => `<code>${escapeHtml(r)}</code>`).join(" ")}`
+      : "No blocking rules fired.";
+    banner.innerHTML = `
+      <span class="big">${d.verdict}</span>
+      <span class="counts"><b>${d.counts.block}</b> block · <b>${d.counts.warn}</b> warn · <b>${d.counts.info}</b> info</span>
+      <span class="rules-hit">${ruleLine}</span>
+    `;
+  }
+
+  function renderFindings(findings){
+    const panel = el("findings-panel");
+    if(!findings.length){
+      panel.innerHTML = `<p class="empty-hint"><b>0 violations.</b> The gate lets clean code through — it doesn't cry wolf.</p>`;
+      return;
+    }
+    const items = findings.map((f) => `
+      <li class="sev-${f.severity}">
+        <span class="lbl">${escapeHtml(f.rule_id)}</span>${escapeHtml(f.message)}
+        <span class="finding-loc">· ${escapeHtml(f.file)}:${f.line} · severity: ${f.severity}</span>
+        <span class="finding-remedy"><b>Fix:</b> ${escapeHtml(f.remediation)}</span>
+        <code class="finding-snippet">${escapeHtml(f.snippet)}</code>
+      </li>
+    `).join("");
+    panel.innerHTML = `<ul class="findings">${items}</ul>`;
+  }
+
+  function renderClaims(claims){
+    const section = el("claims-section");
+    if(!claims || !claims.length){
+      section.style.display = "none";
+      return;
+    }
+    section.style.display = "";
+    el("claims-list").innerHTML = claims.map(c => `<li>${escapeHtml(c)}</li>`).join("");
+  }
+
+  function renderEvidence(evidence){
+    state.evidence = evidence;
+    el("evidence-toggle").disabled = false;
+    el("evidence-json").textContent = JSON.stringify(evidence, null, 2);
+    el("verify-result").innerHTML = "";
+  }
+
+  el("evidence-toggle").addEventListener("click", () => {
+    const drawer = el("evidence-drawer");
+    const open = drawer.classList.toggle("open");
+    el("evidence-caret").textContent = open ? "▾" : "▸";
+  });
+
+  el("copy-cmd").addEventListener("click", async () => {
+    try{
+      await navigator.clipboard.writeText(el("verify-cmd").textContent);
+      const btn = el("copy-cmd");
+      const old = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }catch(e){ /* clipboard API unavailable — copy box text is still selectable */ }
+  });
+
+  async function verifyRecord(record, note){
+    const resultBox = el("verify-result");
+    resultBox.innerHTML = "Verifying…";
+    try{
+      const result = await api("/api/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sealed_record: record }),
+      });
+      const cls = result.ok ? "ok" : "bad";
+      const label = result.ok ? "VERIFY OK" : "VERIFY FAILED";
+      const reasons = (result.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join("");
+      resultBox.innerHTML = `
+        ${note ? `<div class="tamper-note">${escapeHtml(note)}</div>` : ""}
+        <span class="${cls}">${label}</span>
+        — recorded=${escapeHtml(result.recorded_verdict)}, replayed=${escapeHtml(result.replayed_verdict)}
+        <br>integrity: ${result.integrity_ok ? "ok" : "FAILED"} ·
+        signature: ${result.signature_ok ? "ok" : "FAILED"} ·
+        decision replay: ${result.decision_ok ? "ok" : "FAILED"}
+        ${reasons ? `<ul>${reasons}</ul>` : ""}
+      `;
+      return result;
+    }catch(e){
+      resultBox.innerHTML = `<span class="bad">VERIFY ERROR</span> ${escapeHtml(e.message)}`;
+    }
+  }
+
+  el("verify-btn").addEventListener("click", () => {
+    if(!state.evidence) return;
+    el("restore-btn").style.display = "none";
+    verifyRecord(state.evidence, null);
+  });
+
+  // In-browser tamper: forge the sealed record (flip a blocking finding to "passed"
+  // and rewrite the verdict to PASS) WITHOUT re-sealing — the gate catches it 3 ways,
+  // right in the UI, no terminal needed.
+  el("tamper-btn").addEventListener("click", () => {
+    if(!state.evidence) return;
+    const forged = JSON.parse(JSON.stringify(state.evidence));
+    const findings = (forged.payload && forged.payload.findings) || [];
+    if(findings.length){
+      const target = findings.find(f => f.severity === "block") || findings[0];
+      target.passed = true;
+      target.severity = "info";
+    }
+    if(forged.payload && forged.payload.decision){ forged.payload.decision.verdict = "PASS"; }
+    el("restore-btn").style.display = "";
+    verifyRecord(forged, "Forged evidence submitted — a blocking finding flipped to ‘passed’ and the verdict rewritten to PASS. The gate catches it:");
+  });
+
+  el("restore-btn").addEventListener("click", () => {
+    el("restore-btn").style.display = "none";
+    verifyRecord(state.evidence, "Restored the original sealed evidence:");
+  });
+
+  el("compile-btn").addEventListener("click", async () => {
+    const status = el("compile-status");
+    status.textContent = "Compiling…";
+    try{
+      const data = await api("/api/compile-standards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: el("standards-text").value }),
+      });
+      state.candidateRules = data.candidate_rules;
+      renderCandidateRules(data.candidate_rules, data.unmatched_clauses);
+      status.textContent = `${data.candidate_rules.length} candidate rule(s) compiled.`;
+      el("run-compiled-btn").disabled = data.candidate_rules.length === 0;
+    }catch(e){
+      status.textContent = "Compile failed: " + e.message;
+    }
+  });
+
+  function renderCandidateRules(rules, unmatched){
+    const box = el("candidate-rules");
+    if(!rules.length){
+      box.innerHTML = "";
+    } else {
+      box.innerHTML = rules.map((r, i) => `
+        <label class="candidate-rule">
+          <input type="checkbox" data-idx="${i}" checked>
+          <span>
+            <span class="crid">${escapeHtml(r.id)}</span> ·
+            severity: ${escapeHtml(r.severity)} · ${escapeHtml(r.message)}
+          </span>
+        </label>
+      `).join("");
+    }
+    const um = el("unmatched");
+    um.innerHTML = (unmatched && unmatched.length)
+      ? `<b>Not compiled (no matching pattern):</b> ${unmatched.map(escapeHtml).join(" · ")}`
+      : "";
+  }
+
+  el("run-compiled-btn").addEventListener("click", async () => {
+    const checked = Array.from(document.querySelectorAll('#candidate-rules input[type="checkbox"]:checked'))
+      .map(cb => state.candidateRules[Number(cb.dataset.idx)]);
+    state.activeId = null;
+    renderScenarios();
+    await review(el("intake-diff").value, checked);
+  });
+
+  async function init(){
+    const scenarios = await api("/api/scenarios");
+    state.scenarios = scenarios;
+    renderScenarios();
+
+    const demoDiff = [
+      "diff --git a/app/legacy/adapter.py b/app/legacy/adapter.py",
+      "new file mode 100644",
+      "index 0000000..8888888",
+      "--- /dev/null",
+      "+++ b/app/legacy/adapter.py",
+      "@@ -0,0 +1,3 @@",
+      "+def convertPayload(raw):",
+      "+    value = eval(raw)",
+      "+    return value",
+      "",
+    ].join("\n");
+    el("intake-diff").value = demoDiff;
+
+    if(scenarios.length){
+      await runScenario(scenarios[0]);
+    }
+  }
+
+  init().catch((e) => {
+    el("scenarios").innerHTML = `<p class="empty-hint">Could not load scenarios: ${escapeHtml(e.message)}</p>`;
+  });
+})();
+</script>
+
+</body>
+</html>

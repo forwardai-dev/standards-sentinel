@@ -7,7 +7,9 @@ from sentinel.gate import Decision
 
 
 def _decision():
-    return Decision(verdict="PASS", blocking_rule_ids=(), counts={"block": 0, "warn": 0, "info": 0})
+    return Decision(
+        verdict="PASS", blocking_rule_ids=(), counts={"block": 0, "warn": 0, "info": 0}
+    )
 
 
 def test_scope_statement_requires_all_fields():

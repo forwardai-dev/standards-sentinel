@@ -1,0 +1,10 @@
+# standards-sentinel is a security-scanning product; its tests and scenario fixtures
+# contain intentional SAMPLE secrets as scanner inputs. Keep gitleaks default rules
+# active (extend) and allowlist only those known-fake fixtures.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Intentional fake keys in scanner test fixtures / demo scenarios"
+regexes = ['''sk-live-4f9c2b7a1e6d8f3c9b2a''']
+paths = ['''app/backend/tests/.*''', '''app/backend/sentinel/scenarios\.py''']

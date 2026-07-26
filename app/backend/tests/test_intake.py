@@ -2,7 +2,9 @@ from sentinel.diff import parse_unified_diff
 from sentinel.intake import compile_standards
 from sentinel.rules import run_matcher
 
-STANDARDS_TEXT = "Never call eval on request data. All public functions must be snake_case."
+STANDARDS_TEXT = (
+    "Never call eval on request data. All public functions must be snake_case."
+)
 
 DEMO_DIFF = (
     "diff --git a/app/legacy/adapter.py b/app/legacy/adapter.py\n"
@@ -49,6 +51,8 @@ def test_unmatched_clause_is_reported_honestly():
 
 
 def test_duplicate_clauses_do_not_duplicate_rules():
-    rules, _ = compile_standards("Never call eval on request data. Never call eval on request data.")
+    rules, _ = compile_standards(
+        "Never call eval on request data. Never call eval on request data."
+    )
     ids = [r.id for r in rules]
     assert ids.count("CUSTOM_FORBIDDEN_EVAL") == 1

@@ -7,7 +7,7 @@ The gate never overclaims what a PASS means.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 
 from . import SCHEMA_VERSION
 from .canonical import canonical_bytes

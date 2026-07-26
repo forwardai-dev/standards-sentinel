@@ -89,7 +89,7 @@ def compile_standards(text: str) -> tuple[list[Rule], list[str]]:
                         message="Possible hardcoded secret.",
                         remediation="Move to an environment variable or secret manager.",
                         kind="regex",
-                        pattern=r'(?i)(?:api[_-]?key|secret|password|token)\s*=\s*'
+                        pattern=r"(?i)(?:api[_-]?key|secret|password|token)\s*=\s*"
                         r'["\'][^"\']+["\']',
                     )
                 )

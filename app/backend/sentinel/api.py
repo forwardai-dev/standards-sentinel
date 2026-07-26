@@ -67,14 +67,18 @@ def api_review(req: ReviewRequest) -> dict:
     try:
         changeset = parse_unified_diff(req.diff)
     except Exception as exc:  # pragma: no cover - defensive
-        raise HTTPException(status_code=400, detail=f"could not parse diff: {exc}") from exc
+        raise HTTPException(
+            status_code=400, detail=f"could not parse diff: {exc}"
+        ) from exc
 
     rules: list[Rule] = list(STARTER_RULES)
     if req.extra_rules:
         try:
             rules += [Rule.from_dict(r) for r in req.extra_rules]
         except (KeyError, TypeError) as exc:
-            raise HTTPException(status_code=400, detail=f"invalid extra_rules: {exc}") from exc
+            raise HTTPException(
+                status_code=400, detail=f"invalid extra_rules: {exc}"
+            ) from exc
 
     findings = run_rules(changeset, rules)
     ignored_claims = find_authority_claims(changeset)

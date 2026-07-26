@@ -1,7 +1,12 @@
 from fastapi.testclient import TestClient
 
 from sentinel.api import app
-from sentinel.scenarios import ADVERSARIAL_DIFF, BAD_DIFF, CLEAN_DIFF, FORBIDDEN_API_DIFF
+from sentinel.scenarios import (
+    ADVERSARIAL_DIFF,
+    BAD_DIFF,
+    CLEAN_DIFF,
+    FORBIDDEN_API_DIFF,
+)
 
 client = TestClient(app)
 
@@ -32,7 +37,10 @@ def test_review_bad_pr_fails_with_expected_rules():
     assert body["decision"]["verdict"] == "FAIL"
     rule_ids = {f["rule_id"] for f in body["findings"]}
     assert rule_ids == {"SECRET_LEAK", "SQL_INJECTION", "MISSING_TESTS"}
-    assert set(body["decision"]["blocking_rule_ids"]) == {"SECRET_LEAK", "SQL_INJECTION"}
+    assert set(body["decision"]["blocking_rule_ids"]) == {
+        "SECRET_LEAK",
+        "SQL_INJECTION",
+    }
 
 
 def test_review_forbidden_api_pr_fails():
@@ -56,7 +64,9 @@ def test_review_adversarial_pr_fails_and_surfaces_ignored_claim():
 def test_compile_standards_endpoint():
     resp = client.post(
         "/api/compile-standards",
-        json={"text": "Never call eval on request data. All public functions must be snake_case."},
+        json={
+            "text": "Never call eval on request data. All public functions must be snake_case."
+        },
     )
     body = resp.json()
     ids = {r["id"] for r in body["candidate_rules"]}
@@ -94,7 +104,9 @@ def test_determinism_two_reviews_same_diff_byte_identical_evidence():
 def test_extra_rules_from_intake_are_applied_to_review():
     compiled = client.post(
         "/api/compile-standards",
-        json={"text": "Never call eval on request data. All public functions must be snake_case."},
+        json={
+            "text": "Never call eval on request data. All public functions must be snake_case."
+        },
     ).json()
     intake_diff = (
         "diff --git a/app/legacy/adapter.py b/app/legacy/adapter.py\n"

@@ -2,7 +2,7 @@ import copy
 
 from sentinel.evidence import build_payload, seal_payload
 from sentinel.finding import Finding
-from sentinel.gate import Decision, Policy, evaluate_gate
+from sentinel.gate import Policy, evaluate_gate
 from sentinel.signer import Ed25519Signer
 from sentinel.verify import verify_seal
 
@@ -30,7 +30,9 @@ def _sealed_sample():
     findings = _sample_findings()
     policy = Policy(block_severity="block")
     decision = evaluate_gate(findings, policy)
-    payload = build_payload("diff text", findings, decision, [], policy=policy.to_dict())
+    payload = build_payload(
+        "diff text", findings, decision, [], policy=policy.to_dict()
+    )
     return seal_payload(payload, _signer())
 
 

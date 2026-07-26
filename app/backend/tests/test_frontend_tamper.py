@@ -14,7 +14,13 @@ client = TestClient(app)
 
 def test_frontend_has_tamper_and_restore_controls():
     html = INDEX.read_text(encoding="utf-8")
-    for marker in ('id="tamper-btn"', 'id="restore-btn"', 'id="verify-result"', "verifyRecord", "/api/verify"):
+    for marker in (
+        'id="tamper-btn"',
+        'id="restore-btn"',
+        'id="verify-result"',
+        "verifyRecord",
+        "/api/verify",
+    ):
         assert marker in html, f"missing frontend marker: {marker}"
 
 

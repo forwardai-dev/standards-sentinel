@@ -28,7 +28,7 @@ def test_secret_leak_fires_on_hardcoded_key():
 
 def test_secret_leak_silent_on_clean_code():
     rule = STARTER_RULES_BY_ID["SECRET_LEAK"]
-    cs = _cs('def calculate_discount(price, pct):\n    return price * pct')
+    cs = _cs("def calculate_discount(price, pct):\n    return price * pct")
     assert run_matcher(rule, cs) == []
 
 
